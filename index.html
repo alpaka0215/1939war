@@ -4346,12 +4346,16 @@ function modRun(acts){ (acts||[]).forEach(a=>{ if(!Array.isArray(a)) return; con
 const MOD_EVS=(MODX&&Array.isArray(MODX.events))?MODX.events.filter(e=>e&&isDate(e.date)&&e.title):[];
 MOD_EVS.forEach((e,i)=>{ if(isTag(e.tag)&&Array.isArray(e.options)&&e.options.length) DECISIONS.push({id:'MD_'+i,tag:e.tag,date:'9999-12-31',title:'[모드] '+String(e.title).slice(0,80),text:String(e.text||''),
   opts:e.options.slice(0,6).map(o=>({l:String(o.l||'선택').slice(0,60),d:String(o.d||'').slice(0,140),fn:()=>{ modRun(o.acts); }}))}); });
+/* 슈퍼 이벤트: 세계사적 사건은 일반 기록 대신 큰 화면으로 (게임 일시정지) */
+function modSuper(e){ S.speed=0; const q=e.quote?`<i style="display:block;color:#c9ccbf;margin:10px 0 14px;font-size:14px;line-height:1.6">“${mEsc(e.quote)}”${e.who?`<br><span class="muted" style="font-style:normal;font-size:11px">— ${mEsc(e.who)}</span>`:''}</i>`:'';
+  showOverlay(`<div style="text-align:center"><div class="muted" style="letter-spacing:.35em;font-size:11px">세 계 사 적 사 건</div><h2 style="font-size:24px;margin:8px 0 6px">${mEsc(e.title)}</h2><div class="muted" style="font-size:12px">${mEsc(dateKo())}</div>${q}<div style="text-align:left;line-height:1.75;font-size:13.5px">${mEsc(e.text||'')}</div><button class="startBtn" style="margin-top:14px" onclick="document.getElementById('overlay').style.display='none'">역사는 계속된다</button></div>`); }
 function modTick(){ if(!MODX||!S||!S.started||!MOD_EVS.length||S.pendingDec) return; const ds=ymd(); S.modEv=S.modEv||{}; S.modFlags=S.modFlags||{};
   for(let i=0;i<MOD_EVS.length;i++){ const e=MOD_EVS[i]; if(S.modEv[i]||e.date>ds) continue;
     if(e.until&&isDate(e.until)&&ds>e.until){ S.modEv[i]=1; continue; }
     const ok=modCond(e.cond,e.conds);
     if(!ok){ if(e.mode!=='wait') S.modEv[i]=1; continue; }
     S.modEv[i]=1; log('[사건] '+String(e.title).slice(0,80),'ev'); if(e.text) log(String(e.text).slice(0,300),'ev'); modRun(e.acts);
+    if(e.super&&S.player&&!(isTag(e.tag)&&e.tag===S.player&&Array.isArray(e.options)&&e.options.length)){ modSuper(e); return; }
     if(isTag(e.tag)&&Array.isArray(e.options)&&e.options.length&&S.C[e.tag]&&S.C[e.tag].alive){
       if(e.tag===S.player){ const d=DECISIONS.find(x=>x.id==='MD_'+i); S.pendingDec=d.id; S.speed=0; showDecision(d); return; }
       const o=e.options[Math.max(0,Math.min(e.options.length-1,+e.ai||0))]; modRun(o.acts); log(`[결정] ${NN(e.tag)}: ${String(o.l||'').slice(0,60)}`,'ev'); } } }
